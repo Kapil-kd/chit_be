@@ -13,6 +13,8 @@ const auctionSchema = new mongoose.Schema({
   customStart: { type: Number, default: null },
   // True when nobody took the chit: there is no winner and every member pays in full.
   noBid: { type: Boolean, default: false },
+  // True when it was recorded by bid amount, so the schedule shows the bids as they were typed.
+  byBid: { type: Boolean, default: false },
   winnerMemberId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Member',

@@ -410,6 +410,21 @@ describe('opening bid given as a percentage', () => {
   });
 });
 
+describe('auction recorded by bid amount', () => {
+  test('keeps the bids as typed for the schedule', async () => {
+    const body = { name: 'By bid', chitValue: 500000, members: 20, commissionPercent: 4, monthOneAuction: true, startDate: '2020-01-01' };
+    const id = (await api().post('/api/chits').send(body).expect(201)).body._id;
+    const customer = (await api().post('/api/customers').send({ name: 'B' }).expect(201)).body._id;
+    const member = (await api().post(`/api/chits/${id}/members`).send({ customerIds: [customer] }).expect(201)).body[0]._id;
+
+    // Opening bid 1,14,000 and final bid 1,82,000 are sent as what the member would receive.
+    await api().post(`/api/chits/${id}/auctions/1`).send({ auctionStart: 386000, auctionEnd: 318000, byBid: true, winnerMemberId: member }).expect(201);
+    const [first, second] = (await api().get(`/api/chits/${id}/schedule`).expect(200)).body.installments;
+    expect(first).toMatchObject({ byBid: true, bidStart: 114000, bidEnd: 182000, bidStartPercent: 1.25 });
+    expect(second).toMatchObject({ byBid: false, bidStart: null });
+  });
+});
+
 describe('a month nobody bids on', () => {
   const body = { name: 'No bid', chitValue: 500000, members: 20, commissionPercent: 3, startDate: '2020-01-01' };
 

@@ -45,6 +45,10 @@ function buildSchedule(group, auctions, members = []) {
       auctionCompleted: Boolean(auction),
       auctionDate: auction?.auctionDate ?? null,
       noBid: Boolean(auction?.noBid),
+      // The opening and final bids of a month recorded by bid amount: what the winner gives up.
+      byBid: Boolean(auction?.byBid),
+      bidStart: auction?.byBid ? group.chitValue - row.auctionStart : null,
+      bidEnd: auction?.byBid ? group.chitValue - row.auctionEnd : null,
       winnerMemberId: auction?.winnerMemberId ? String(auction.winnerMemberId) : null,
       winnerName: auction?.noBid ? 'Not bid' : auction ? names.get(String(auction.winnerMemberId)) ?? null : null,
     };

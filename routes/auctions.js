@@ -140,6 +140,7 @@ router.post('/:instNo', async (req, res) => {
     // Kept whenever the start did not come from the standard rule, so the schedule shows the same figure.
     customStart: noBid || bid.auctionStart !== undefined || bid.percent !== undefined ? row.auctionStart : null,
     noBid,
+    byBid: !noBid && body.byBid === true && (group.method ?? 'auction') === 'auction',
     winnerMemberId: noBid ? undefined : winnerId,
     kasarFinal: row.kasarFinal,
     perMemberAmount: row.perMemberAmount,
