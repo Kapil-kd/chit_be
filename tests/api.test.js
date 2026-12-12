@@ -393,6 +393,23 @@ describe('final bid given as a percentage', () => {
   });
 });
 
+describe('opening bid given as a percentage', () => {
+  test('is the amount after commission x percent x balance months', async () => {
+    const body = { name: 'Bid start', chitValue: 500000, members: 20, commissionPercent: 4, monthOneAuction: true, startDate: '2020-01-01' };
+    const id = (await api().post('/api/chits').send(body).expect(201)).body._id;
+    const preview = async (n, query) => (await api().get(`/api/chits/${id}/auctions/${n}/preview?${query}`).expect(200)).body.installment;
+
+    // 4,80,000 x 1.25% = 6,000 a month: 19 months for installment 1, 18 for installment 2.
+    expect(await preview(1, 'bidStartPercent=1.25')).toMatchObject({ auctionStart: 500000 - 114000, bidStartPercent: 1.25 });
+    expect(await preview(2, 'bidStartPercent=1.25')).toMatchObject({ auctionStart: 500000 - 108000 });
+    // A typed amount gives its percentage back.
+    expect((await preview(1, 'auctionStart=318000')).bidStartPercent).toBe(1.996);
+    // Never below the commission.
+    expect((await preview(18, 'bidStartPercent=1')).auctionStart).toBe(480000);
+    await api().get(`/api/chits/${id}/auctions/1/preview?bidStartPercent=11`).expect(400);
+  });
+});
+
 describe('a month nobody bids on', () => {
   const body = { name: 'No bid', chitValue: 500000, members: 20, commissionPercent: 3, startDate: '2020-01-01' };
 

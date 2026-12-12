@@ -3,7 +3,7 @@ const ChitGroup = require('../models/ChitGroup');
 const Auction = require('../models/Auction');
 const Payment = require('../models/Payment');
 const service = require('../services/chitService');
-const { calculateInstallment, calculateDiscountInstallment, calculateSchedule, firstAuctionNo, amountFromPercent, baseValues } = require('../services/chitCalculator');
+const { calculateInstallment, calculateDiscountInstallment, calculateSchedule, firstAuctionNo, amountFromPercent, bidStartFromPercent, baseValues } = require('../services/chitCalculator');
 const input = require('../utils/input');
 const { badRequest, conflict } = require('../utils/errors');
 
@@ -79,6 +79,11 @@ router.get('/:instNo/preview', async (req, res) => {
   const { members, auctions } = await service.loadGroupData(group);
   const winners = new Set(auctions.map((a) => String(a.winnerMemberId)));
   const bid = readBid(group, req.query, Number);
+  // An opening bid given as a percentage is turned into the start it stands for.
+  const { bidStartPercent } = req.query;
+  if (bidStartPercent !== undefined && bidStartPercent !== '' && (group.method ?? 'auction') === 'auction') {
+    bid.auctionStart = group.chitValue - bidStartFromPercent(group, n, Number(bidStartPercent));
+  }
   if (req.query.noBid === 'true') bid.noBid = requireNoBidAllowed(group);
   const hasBid = bid.noBid || [bid.auctionEnd, bid.bidPercent, bid.discount].some((value) => value !== undefined);
   const blocked = blockedReason(group, n, auctions);

@@ -86,6 +86,20 @@ function interestTable(group, installmentNo, { from, to, step }) {
   };
 }
 
+/**
+ * The opening bid (the amount a member gives up) for a rate per balance month:
+ * amountAfterCommission x percent x balanceMonths / 100, never below the commission.
+ */
+function bidStartFromPercent(group, installmentNo, percent) {
+  const { commission, amountAfterCommission } = baseValues(group);
+  assertInstallmentNo(group, installmentNo);
+  if (!Number.isFinite(percent) || percent < 0 || percent > 10) {
+    throw new ChitCalcError('percentage must be from 0 to 10');
+  }
+  const balanceMonths = group.members - installmentNo;
+  return Math.max(commission, Math.round((amountAfterCommission * percent * balanceMonths) / 100));
+}
+
 /** amountAfterCommission / factor, to the nearest rupee. */
 function auctionStartFor(amountAfterCommission, factor) {
   return Math.round(amountAfterCommission / factor);
@@ -164,6 +178,10 @@ function calculateInstallment(group, installmentNo, auctionEnd = null, customFac
   // The rate per balance month that a typed start works out to.
   const percentPerMonth = balanceMonths > 0 ? Math.round((amountAfterCommission / auctionStart - 1) * (100 / balanceMonths) * 1000) / 1000 : 0;
 
+  // The same start read as an opening bid: the rate per balance month of the amount after commission.
+  const bidStartPercent =
+    balanceMonths > 0 ? Math.round(((chitValue - auctionStart) / (amountAfterCommission * balanceMonths)) * 100 * 1000) / 1000 : 0;
+
   if (hasBid) {
     validateAuctionEnd(auctionEnd, auctionStart);
     if (isLast && auctionEnd !== auctionStart) {
@@ -184,6 +202,7 @@ function calculateInstallment(group, installmentNo, auctionEnd = null, customFac
     installmentNo,
     balanceMonths,
     percentPerMonth,
+    bidStartPercent,
     factor,
     auctionStart,
     kasarAtStart,
@@ -442,6 +461,7 @@ function calculateSchedule(group, auctionEnds = {}, auctionStarts = {}, factors 
 }
 
 module.exports = {
+  bidStartFromPercent,
   ChitCalcError,
   baseValues,
   calculateInstallment,
